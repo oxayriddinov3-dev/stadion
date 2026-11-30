@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>80,000 O'rinli 3D Stadion Modeli</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #0b132b;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #info {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            color: #ffffff;
+            background: rgba(11, 19, 43, 0.8);
+            padding: 15px 20px;
+            border-radius: 10px;
+            border-left: 4px solid #00f5d4;
+            pointer-events: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        #info h2 {
+            margin: 0 0 5px 0;
+            font-size: 18px;
+            color: #00f5d4;
+        }
+        #info p {
+            margin: 3px 0;
+            font-size: 13px;
+            color: #e0e1dd;
+        }
+    </style>
+    <!-- Three.js va OrbitControls kutubxonalarini yuklash -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="info">
+        <h2>MILLIY ARENA (80,000 O'RINLI)</h2>
+        <p>• <b>Sig'im:</b> 80,000 tomoshabin (3 yarusli tribuna)</p>
+        <p>• <b>Maydon:</b> FIFA standarti (105m x 68m)</p>
+        <p>• <b>Boshqaruv:</b> Sichqoncha chap tugmasi — aylantirish | G'ildirak — yaqinlashtirish</p>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 1. Sahna, Kamera va Renderer yaratish
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b132b); // Tungi osmon rangi
+        scene.fog = new THREE.FogExp2(0x0b132b, 0.0018);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 2000);
+        camera.position.set(160, 120, 180);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05; // Yer ostiga tushib ketmaslik uchun
+
+        // 2. Yorug'lik (Projektorlar va umumiy yorug'lik)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight.position.set(100, 200, 100);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        scene.add(dirLight);
+
+        // Maydonni yorituvchi 4 ta kuchli projektor
+        const spotPositions = [[-60, 75, -45], [60, 75, -45], [-60, 75, 45], [60, 75, 45]];
+        spotPositions.forEach(pos => {
+            const spot = new THREE.SpotLight(0xfff5e4, 3500);
+            spot.position.set(pos[0], pos[1], pos[2]);
+            spot.angle = Math.PI / 3;
+            spot.penumbra = 0.5;
+            scene.add(spot);
+        });
+
+        // 3. Tashqi yer maydoni (Asfalt / Maydoncha)
+        const groundGeo = new THREE.CircleGeometry(450, 64);
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x1c2541, roughness: 0.9 });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // 4. Futbol maydoni (105m x 68m + atrofidagi yugurish/texnik zona)
+        const fieldBaseGeo = new THREE.PlaneGeometry(125, 88);
+        const fieldBaseMat = new THREE.MeshStandardMaterial({ color: 0x1b4332 });
+        const fieldBase = new THREE.Mesh(fieldBaseGeo, fieldBaseMat);
+        fieldBase.rotation.x = -Math.PI / 2;
+        fieldBase.position.y = 0.1;
+        fieldBase.receiveShadow = true;
+        scene.add(fieldBase);
+
+        // Chim teksturasi (Canvas orqali chiziqlar chizish)
+        function createPitchTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 680;
+            const ctx = canvas.getContext('2d');
+
+            // Yashil chiziqlar (maysa o'rilgan effekti)
+            const stripes = 16;
+            const stripeWidth = canvas.width / stripes;
+            for (let i = 0; i < stripes; i++) {
+                ctx.fillStyle = i % 2 === 0 ? '#2d6a4f' : '#40916c';
+                ctx.fillRect(i * stripeWidth, 0, stripeWidth, canvas.height);
+            }
+
+            // Oq chiziqlar
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+            // Markaziy chiziq va aylana
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 20);
+            ctx.lineTo(canvas.width / 2, canvas.height - 20);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height / 2, 85, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Jarima maydonchalari
+            ctx.strokeRect(20, canvas.height / 2 - 170, 150, 340);
+            ctx.strokeRect(canvas.width - 170, canvas.height / 2 - 170, 150, 340);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const pitchGeo = new THREE.PlaneGeometry(105, 68);
+        const pitchMat = new THREE.MeshStandardMaterial({ map: createPitchTexture(), roughness: 0.8 });
+        const pitch = new THREE.Mesh(pitchGeo, pitchMat);
+        pitch.rotation.x = -Math.PI / 2;
+        pitch.position.y = 0.2;
+        pitch.receiveShadow = true;
+        scene.add(pitch);
+
+        // Darvozalar
+        function createGoal(xPos) {
+            const goalGroup = new THREE.Group();
+            const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+            const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 7.32), postMat);
+            topBar.rotation.x = Math.PI / 2;
+            topBar.position.set(0, 2.44, 0);
+
+            const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.44), postMat);
+            leftPost.position.set(0, 1.22, -3.66);
+
+            const rightPost = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.44), postMat);
+            rightPost.position.set(0, 1.22, 3.66);
+
+            goalGroup.add(topBar, leftPost, rightPost);
+            goalGroup.position.set(xPos, 0.2, 0);
+            scene.add(goalGroup);
+        }
+        createGoal(-52.5);
+        createGoal(52.5);
+
+        // 5. 80,000 kishilik 3 yarusli oval tribuna va tom (LatheGeometry yordamida)
+        const stadiumGroup = new THREE.Group();
+
+        // Stadionning ko'ndalang kesimi (3 yarus o'rindiqlar + tashqi fasad)
+        const points = [
+            new THREE.Vector2(56, 0),    // Maydon cheti devori
+            new THREE.Vector2(56, 2.5),
+            // 1-yarus (Pastki tribuna - ~30,000 o'rin)
+            new THREE.Vector2(74, 14),
+            new THREE.Vector2(74, 17),   // O'tish yo'lagi (konkurs)
+            // 2-yarus (O'rta VIP va asosiy tribuna - ~25,000 o'rin)
+            new THREE.Vector2(90, 30),
+            new THREE.Vector2(90, 33),   // O'tish yo'lagi
+            // 3-yarus (Yuqori tribuna - ~25,000 o'rin)
+            new THREE.Vector2(106, 48),
+            // Tashqi devor (Fasad)
+            new THREE.Vector2(112, 48),
+            new THREE.Vector2(116, 0),
+            new THREE.Vector2(56, 0)
+        ];
+
+        // O'rindiqlar teksturasi (80,000 o'rindiq effekti uchun)
+        function createSeatsTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#1d3557'; // To'q ko'k o'rindiqlar
+            ctx.fillRect(0, 0, 512, 512);
+
+            // O'rindiq qatorlari va oq/moviy naqshlar
+            for (let y = 0; y < 512; y += 8) {
+                ctx.fillStyle = '#0d1b2a';
+                ctx.fillRect(0, y, 512, 2);
+                for (let x = 0; x < 512; x += 6) {
+                    ctx.fillStyle = (x + y) % 24 === 0 ? '#00b4d8' : '#457b9d';
+                    ctx.fillRect(x, y + 2, 4, 5);
+                }
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(24, 6);
+            return tex;
+        }
+
+        const bowlGeo = new THREE.LatheGeometry(points, 96);
+        const bowlMat = new THREE.MeshStandardMaterial({
+            map: createSeatsTexture(),
+            roughness: 0.6,
+            metalness: 0.1
+        });
+        const bowlMesh = new THREE.Mesh(bowlGeo, bowlMat);
+        // Aylanani futbol maydoniga moslab oval shaklga keltirish
+        bowlMesh.scale.set(1.22, 1, 0.92);
+        bowlMesh.castShadow = true;
+        bowlMesh.receiveShadow = true;
+        stadiumGroup.add(bowlMesh);
+
+        // 6. Stadion Tomi (Katta soyabon konstruksiya)
+        const roofPoints = [
+            new THREE.Vector2(62, 54),   // Ichki tom cheti (maydon ustiga biroz chiqqan)
+            new THREE.Vector2(115, 51),  // Tashqi tom cheti
+            new THREE.Vector2(115, 48.5),
+            new THREE.Vector2(62, 52.5)
+        ];
+        const roofGeo = new THREE.LatheGeometry(roofPoints, 96);
+        const roofMat = new THREE.MeshStandardMaterial({
+            color: 0xf8f9fa,
+            roughness: 0.3,
+            metalness: 0.4,
+            side: THREE.DoubleSide
+        });
+        const roofMesh = new THREE.Mesh(roofGeo, roofMat);
+        roofMesh.scale.set(1.22, 1, 0.92);
+        roofMesh.castShadow = true;
+        stadiumGroup.add(roofMesh);
+
+        // Tomning ichki halqasidagi LED yoritgich chizig'i
+        const ledGeo = new THREE.RingGeometry(61.5, 62.5, 96);
+        const ledMat = new THREE.MeshBasicMaterial({ color: 0x00f5d4, side: THREE.DoubleSide });
+        const ledRing = new THREE.Mesh(ledGeo, ledMat);
+        ledRing.rotation.x = Math.PI / 2;
+        ledRing.position.y = 52.4;
+        ledRing.scale.set(1.22, 0.92, 1);
+        stadiumGroup.add(ledRing);
+
+        // 7. Tashqi fasad qovurg'alari (Zamonaviy arxitektura ustunlari)
+        const ribCount = 64;
+        const ribMat = new THREE.MeshStandardMaterial({ color: 0xe0e1dd, metalness: 0.6, roughness: 0.2 });
+        for (let i = 0; i < ribCount; i++) {
+            const angle = (i / ribCount) * Math.PI * 2;
+            const ribGeo = new THREE.BoxGeometry(1.2, 50, 4);
+            const rib = new THREE.Mesh(ribGeo, ribMat);
+
+            const radiusX = 114 * 1.22;
+            const radiusZ = 114 * 0.92;
+            rib.position.set(Math.cos(angle) * radiusX, 25, Math.sin(angle) * radiusZ);
+            rib.lookAt(0, 25, 0);
+            rib.rotation.x = -0.08; // Biroz qiya arxitektura
+            stadiumGroup.add(rib);
+        }
+
+        scene.add(stadiumGroup);
+
+        // Oyna o'lchami o'zgarganda moslashish
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Animatsiya sikli
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
